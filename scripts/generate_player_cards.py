@@ -126,6 +126,52 @@ def detect_tier(builder: dict) -> str:
         return "keeper"
     return "pioneer"
 
+LEFT_COL_W = 224  # x=24 .. divider 256, keep 8px gutter
+CJK_FONT = "'Noto Sans TC','PingFang TC','Microsoft JhengHei UI','Microsoft JhengHei','Heiti TC','Noto Sans CJK TC',sans-serif"
+
+
+def est_text_w(text: str, size: float, weight: int = 600) -> float:
+    """Conservative width estimate: CJK full-width, latin ~0.56em (bold 0.60, capitals 0.72)."""
+    w = 0.0
+    for ch in text:
+        if ord(ch) >= 0x2E80:
+            w += size
+        elif ch == " ":
+            w += size * 0.30
+        else:
+            bold_w = 0.72 if ch.isupper() else 0.60
+            w += size * (bold_w if weight >= 700 else 0.56)
+    return w
+
+
+def fit_handle(text: str, size: float = 21) -> float:
+    """Font size that keeps a long @handle inside the left column (GitHub allows 39 characters)."""
+    width = est_text_w(text, size, weight=700)
+    return size if width <= LEFT_COL_W else round(size * LEFT_COL_W / width, 1)
+
+
+def fit_titles(titles_list: list[str]) -> tuple[list[str], float]:
+    """Wrap titles into <=2 lines inside the left column, shrinking font if needed."""
+    for size in (10.2, 9.6, 9.0, 8.4):
+        lines, cur = [], ""
+        for t in titles_list:
+            cand = f"{cur}  ·  {t}" if cur else t
+            if est_text_w(cand, size) <= LEFT_COL_W:
+                cur = cand
+            else:
+                if cur:
+                    lines.append(cur)
+                cur = t
+        if cur:
+            lines.append(cur)
+        if len(lines) <= 2 and all(est_text_w(l, size) <= LEFT_COL_W for l in lines):
+            return lines, size
+    # last resort: truncate second line with ellipsis
+    lines = [titles_list[0], "  ·  ".join(titles_list[1:])]
+    while lines[1] and est_text_w(lines[1] + "…", 8.4) > LEFT_COL_W:
+        lines[1] = lines[1][:-1]
+    return [lines[0], lines[1] + "…"], 8.4
+
 
 def render_bar(label: str, value: int, x: int, y: int, theme: dict, width: int = 162) -> str:
     clamped = max(0, min(100, int(value)))
@@ -185,9 +231,21 @@ def generate_card(builder: dict) -> str:
     tier = detect_tier(builder)
     theme = THEMES[tier]
     handle = html.escape(str(builder["handle"]))
+    # Card face shows display_name when set (e.g. SmileBear); the filename,
+    # avatar and URL stay keyed by handle. "@" only prefixes the raw handle,
+    # so display names with spaces/CJK render as-is.
+    display_name = str(builder.get("display_name") or "").strip() or str(builder["handle"])
+    card_name = display_name if display_name != str(builder["handle"]) else f"@{display_name}"
+    card_name_esc = html.escape(card_name)
+    handle_size = fit_handle(card_name)
     level = int(builder.get("level", 1))
     exp_pct = max(0, min(100, int(builder.get("exp_percent", 20))))
-    titles = "  ·  ".join(html.escape(t) for t in builder.get("titles", ["Pioneer"]))
+    title_lines, title_size = fit_titles([str(t) for t in builder.get("titles", ["Pioneer"])])
+    titles_svg = "".join(
+        f'<text x="24" y="{118 + i * 13}" fill="{theme["label_fg"]}" font-family="Segoe UI, Arial, sans-serif" font-size="{title_size}" font-weight="600">{html.escape(line)}</text>'
+        for i, line in enumerate(title_lines)
+    )
+    floors_y = 118 + len(title_lines) * 13 + 9
     floors = builder.get("floors", [])
     floors_text = ", ".join(f"F{int(f):03d}" for f in floors) if floors else "Global"
     la_count = len(builder.get("la_bonuses", []))
@@ -195,7 +253,7 @@ def generate_card(builder: dict) -> str:
     stats = builder.get("stats", {})
 
     if tier == "keeper" and floors:
-        tier_badge_text = f"F{int(floors[0]):03d} KEEPER"
+        tier_badge_text = "·".join(f"F{int(f):03d}" for f in floors) + " KEEPER"
     elif tier == "last_attack":
         tier_badge_text = f"LA BONUS × {la_count}"
     else:
@@ -212,7 +270,7 @@ def generate_card(builder: dict) -> str:
 
     ornaments = tier_ornaments(tier, theme)
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="560" height="220" viewBox="0 0 560 220" role="img" aria-label="SAO 100 Floors {tier.upper()} Player Card for {handle}">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="560" height="220" viewBox="0 0 560 220" role="img" aria-label="SAO 100 Floors {tier.upper()} Player Card for {card_name_esc}">
   <defs>
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="{theme['bg0']}"/>
@@ -238,7 +296,7 @@ def generate_card(builder: dict) -> str:
   <line x1="24" y1="42" x2="516" y2="42" stroke="{theme['border']}" stroke-opacity="0.28" stroke-width="1"/>
 
   <!-- Left Identity Column -->
-  <text x="24" y="72" fill="#F6F2EA" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700">@{handle}</text>
+  <text x="24" y="72" fill="#F6F2EA" font-family="Segoe UI, Arial, sans-serif" font-size="{handle_size}" font-weight="700">{card_name_esc}</text>
 
   <rect x="24" y="83" width="64" height="20" rx="4" fill="{theme['lv_bg']}" stroke="{theme['lv_stroke']}" stroke-width="0.9"/>
   <text x="56" y="97" text-anchor="middle" fill="{theme['lv_fg']}" font-family="Consolas, monospace" font-size="11" font-weight="700">Lv. {level:02d}</text>
@@ -246,9 +304,9 @@ def generate_card(builder: dict) -> str:
   <rect x="96" y="83" width="136" height="20" rx="4" fill="{theme['tier_bg']}" stroke="{theme['tier_stroke']}" stroke-width="0.9"/>
   <text x="164" y="96.5" text-anchor="middle" fill="{theme['tier_fg']}" font-family="Segoe UI, Arial, sans-serif" font-size="9.6" font-weight="700" letter-spacing="0.6">{html.escape(tier_badge_text)}</text>
 
-  <text x="24" y="123" fill="{theme['label_fg']}" font-family="Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="600">{titles}</text>
+  {titles_svg}
 
-  <text x="24" y="145" fill="#8E939E" font-family="Segoe UI, Arial, sans-serif" font-size="10">FLOORS: <tspan fill="#F3EFE6" font-weight="600">{floors_text}</tspan></text>
+  <text x="24" y="{floors_y}" fill="#8E939E" font-family="Segoe UI, Arial, sans-serif" font-size="10">FLOORS: <tspan fill="#F3EFE6" font-weight="600">{floors_text}</tspan></text>
 
   <!-- EXP Bar -->
   <text x="24" y="166" fill="{theme['header_color']}" font-family="Consolas, monospace" font-size="9.2" letter-spacing="0.8">NEXT LV EXP</text>
@@ -256,7 +314,7 @@ def generate_card(builder: dict) -> str:
   <rect x="24" y="172" width="{exp_w}" height="6" rx="3" fill="url(#expGrad)"/>
 
   <!-- Quote -->
-  <text x="24" y="200" fill="#A6A096" font-family="Microsoft JhengHei UI, Segoe UI, sans-serif" font-size="10.2">“{quote}”</text>
+  <text x="24" y="200" fill="#A6A096" font-family="{CJK_FONT}" font-size="10.2">“{quote}”</text>
 
   <!-- Divider -->
   <line x1="256" y1="56" x2="256" y2="196" stroke="{theme['border']}" stroke-opacity="0.22" stroke-width="1"/>

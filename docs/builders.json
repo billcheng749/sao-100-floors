@@ -811,5 +811,28 @@
       "code": 82
     },
     "quote": "第 59 層開拓層主 — 共同築起鋼鐵之城。"
+  },
+  {
+    "handle": "billcheng749",
+    "display_name": "SmileBear",
+    "level": 7,
+    "exp_percent": 65,
+    "titles": [
+      "Beater",
+      "Floor 051 Keeper",
+      "Bard of Aincrad"
+    ],
+    "floors": [
+      51
+    ],
+    "la_bonuses": [],
+    "stats": {
+      "lore": 78,
+      "boss": 82,
+      "map_env": 88,
+      "audio": 76,
+      "code": 35
+    },
+    "quote": "第 51 層開拓層主 — 共同築起鋼鐵之城。"
   }
 ]
