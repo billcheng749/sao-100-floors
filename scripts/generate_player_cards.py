@@ -228,16 +228,15 @@ def tier_ornaments(tier: str, theme: dict) -> str:
 
 
 def generate_card(builder: dict) -> str:
+    # Opt-in display_name differing from the handle (case-insensitive)
+    # replaces "@handle" on the single identity line (applied at the end,
+    # leaving the template untouched); otherwise the face is unchanged.
+    display_name = str(builder.get("display_name") or "").strip()
+    custom_name = display_name if display_name.lower() != str(builder["handle"]).lower() else ""
     tier = detect_tier(builder)
     theme = THEMES[tier]
     handle = html.escape(str(builder["handle"]))
-    # Card face shows display_name when set (e.g. SmileBear); the filename,
-    # avatar and URL stay keyed by handle. "@" only prefixes the raw handle,
-    # so display names with spaces/CJK render as-is.
-    display_name = str(builder.get("display_name") or "").strip() or str(builder["handle"])
-    card_name = display_name if display_name != str(builder["handle"]) else f"@{display_name}"
-    card_name_esc = html.escape(card_name)
-    handle_size = fit_handle(card_name)
+    handle_size = fit_handle(f"@{builder['handle']}")
     level = int(builder.get("level", 1))
     exp_pct = max(0, min(100, int(builder.get("exp_percent", 20))))
     title_lines, title_size = fit_titles([str(t) for t in builder.get("titles", ["Pioneer"])])
@@ -270,7 +269,7 @@ def generate_card(builder: dict) -> str:
 
     ornaments = tier_ornaments(tier, theme)
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="560" height="220" viewBox="0 0 560 220" role="img" aria-label="SAO 100 Floors {tier.upper()} Player Card for {card_name_esc}">
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="560" height="220" viewBox="0 0 560 220" role="img" aria-label="SAO 100 Floors {tier.upper()} Player Card for {handle}">
   <defs>
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="{theme['bg0']}"/>
@@ -296,7 +295,7 @@ def generate_card(builder: dict) -> str:
   <line x1="24" y1="42" x2="516" y2="42" stroke="{theme['border']}" stroke-opacity="0.28" stroke-width="1"/>
 
   <!-- Left Identity Column -->
-  <text x="24" y="72" fill="#F6F2EA" font-family="Segoe UI, Arial, sans-serif" font-size="{handle_size}" font-weight="700">{card_name_esc}</text>
+  <text x="24" y="72" fill="#F6F2EA" font-family="Segoe UI, Arial, sans-serif" font-size="{handle_size}" font-weight="700">@{handle}</text>
 
   <rect x="24" y="83" width="64" height="20" rx="4" fill="{theme['lv_bg']}" stroke="{theme['lv_stroke']}" stroke-width="0.9"/>
   <text x="56" y="97" text-anchor="middle" fill="{theme['lv_fg']}" font-family="Consolas, monospace" font-size="11" font-weight="700">Lv. {level:02d}</text>
@@ -325,6 +324,21 @@ def generate_card(builder: dict) -> str:
   <text x="536" y="200" text-anchor="end" fill="#6F7480" font-family="Consolas, monospace" font-size="9.2" letter-spacing="0.6">{theme['footer_tag']}</text>
 </svg>
 """
+    if custom_name:
+        name_esc = html.escape(custom_name)
+        name_size = fit_handle(custom_name)
+        handle_line = (
+            f'<text x="24" y="72" fill="#F6F2EA" font-family="Segoe UI, Arial, sans-serif" '
+            f'font-size="{handle_size}" font-weight="700">@{handle}</text>'
+        )
+        name_line = (
+            f'<text x="24" y="72" fill="#F6F2EA" font-family="Segoe UI, Arial, {CJK_FONT}" '
+            f'font-size="{name_size}" font-weight="700">{name_esc}</text>'
+        )
+        svg = svg.replace(handle_line, name_line, 1).replace(
+            f'Player Card for {handle}">', f'Player Card for {name_esc}">', 1
+        )
+    return svg
 
 
 def main() -> int:
