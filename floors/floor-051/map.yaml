@@ -1,10 +1,10 @@
-# 第 51 層空間拓撲與座標規格（Floor 51 Spatial Map Spec，V0.4.0.5）
+# 第 51 層空間拓撲與座標規格（Floor 51 Spatial Map Spec，V0.4.0.6）
 # 座標系：原點 = A 區門前廣場轉移門平台中心，x 向東、y 向北、z 向上（單位：公尺）
 # 高度使用 floor_z（可行走地面高度）與 top_z（結構頂部高度）；schema 對齊第 34／80 層 map.yaml
 # 本層是垂直樓層：平面座標只回答「在哪個坑」，z 才回答「在哪一層鷹架」。八大分區定義見 zones.md，
 # 怪物密度見 monsters.md §3，聲音傳播見 audio.md；本檔只定幾何、鄰接與通行規則，不重複玩法文案。
 floor: 51
-map_version: "V0.4.0.5"
+map_version: "V0.4.0.6"
 name_zh: "第 51 層：鐵幕鷹架"
 name_en: "Floor 51: The Iron Scaffold"
 strata_act: 6
@@ -409,6 +409,13 @@ hidden_challenge_sites:
       capacity_persons: 4  # 3x2 m 物理尺；第 5 人在內門關不上、聲音 x0.25 掩體因子不成立，不彈出任何人
       exterior_open_while_occupied: "門關閉且有人時室外按板只響敲門聲、不開門；室內拉桿隨時可開，開門解除佔用；守門 30 秒不因敲門延長"
       auto_release: "全員離線連續 120 秒，或連續 15 分鐘無室內操作（移動／拉桿／交易／進食皆計），佔用鎖解除；正常活動無時限、不收租"
+  rotation:  # V0.4.0.6，interfaces.md §6.56：輪替的是編制不是門
+    permanent: ["12 扇封死門幾何與身分（G 門 160 度）", "五板順序（五堂課順序，非信號編碼週變體）", "凹室座標／容量／掩體因子", "校準台功能與判讀門檻", "三處 gating 分工", "已售座標與順序情報（無到期日）", "本人判讀出的 G 門身分與台詞收集進度"]
+    weekly: ["H 深坑編制組成（monsters.md §5，week_id 種子）", "D／G 門外巡邏組成與相位", "信號編碼間隔比組合（interfaces.md §3）"]
+    per_session: ["深坑假編碼序列逐場重擲（比例與永不連續兩聲不變量不變）"]
+    reading_only: "校準台讀數隨 Boss 記憶 S 值老化（7 天半衰期）與封印階段推進而變，台不輪替不換公式；讀數附時間戳"
+    seal_stage: "階段推進只加深 H 區編制與假編碼比例、提高 SmileBear 權重；不移動封死門、不重置校準／凹室發現與佔用、不改五板順序"
+    week_boundary: "週界不中斷 G 門 60 秒輸入窗口、校準台引導、凹室佔用與深坑場次快照；只換組成、降級舊編制表、結算週上限"
   discovery_and_reveal:
     geometry: "照 map_reveal：150 m 內揭露形狀、永久保留；地圖只給幾何、不給身分"
     identity: "G 門身分靠本人判讀（三道爪痕＋嗡鳴）或座標情報販售（上限 200 col，interfaces.md §6.25）；買座標得圖釘、不揭霧。開門五板順序亦可販售、知道即可開，校準台判讀不可賣（須第四課本人旗標）"
@@ -422,3 +429,4 @@ hidden_challenge_sites:
     - "instancing 三處皆 shared_world 形狀；只有 deep_pit 開場次且 concurrent_sessions 恆 1（全層同時一場、非每隊一份私人副本），儀式是 mode_flags 不是新 dungeon_id"
     - "occupancy 恆定：deep_pit 申報限門面 15 m 內且不留排隊序、閒置 15+5 分鐘與全員離線 120 秒釋放；calibration 板／台一次一人且室內不鎖門；niche 容量 4 人、有人時室外不開門、離線 120 秒或 15 分鐘無操作解除佔用；三處皆無預約、優先權與佔用費"
     - "gating 分工恆定：deep_pit 查 lesson_progress = 5 與封印階段；calibration 門不查 lesson_progress（順序可買）、校準台查 flag_f051_signal_partial；niche 無門檻"
+    - "rotation 恆定：門幾何與身分、五板順序、座標情報永久不輪替；輪替僅深坑組成（週）、假編碼序列（逐場）、巡邏相位；封印階段不重置發現，週界不中斷使用中狀態"
