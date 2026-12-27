@@ -1,10 +1,10 @@
-# 第 51 層空間拓撲與座標規格（Floor 51 Spatial Map Spec，V0.4.0.1）
+# 第 51 層空間拓撲與座標規格（Floor 51 Spatial Map Spec，V0.4.0.3）
 # 座標系：原點 = A 區門前廣場轉移門平台中心，x 向東、y 向北、z 向上（單位：公尺）
 # 高度使用 floor_z（可行走地面高度）與 top_z（結構頂部高度）；schema 對齊第 34／80 層 map.yaml
 # 本層是垂直樓層：平面座標只回答「在哪個坑」，z 才回答「在哪一層鷹架」。八大分區定義見 zones.md，
 # 怪物密度見 monsters.md §3，聲音傳播見 audio.md；本檔只定幾何、鄰接與通行規則，不重複玩法文案。
 floor: 51
-map_version: "V0.4.0.1"
+map_version: "V0.4.0.3"
 name_zh: "第 51 層：鐵幕鷹架"
 name_en: "Floor 51: The Iron Scaffold"
 strata_act: 6
@@ -301,7 +301,7 @@ crystal_rules:
 map_reveal:
   geometry_reveal_radius_m: 150   # 地面能見度 200 m（environment.yaml）內保守值；C 區隨高度能見度衰減同步縮小
   permanent: true                 # 幾何揭露永久保留、每週輪替不重新起霧（map_knowledge 同原則）
-  never_shown: ["patrol_position", "formation_composition", "signal_code"]  # 動態情報只在情報板，地圖不即時顯示——情報經濟不被地圖 UI 吃掉
+  never_shown: ["patrol_position", "formation_composition", "signal_code", "calibration_door_identity"]  # calibration_door_identity 於 V0.4.0.1 登錄於 hidden_challenge_sites，V0.4.0.3 同步回本表，兩處恆一致  # 動態情報只在情報板，地圖不即時顯示——情報經濟不被地圖 UI 吃掉
 
 # 封死門系統（V0.3.0.5 補）：12 扇門被 README／npc 五句台詞／audio 嗡鳴／
 # monsters 事件聽哨／第四課五處引用，但哪扇是 G、順序怎麼輸入、輸錯代價、
@@ -335,7 +335,7 @@ sealed_door_system:
 # 隱藏挑戰副本群空間登錄（V0.4.0.1 補，interfaces.md §6.52 的幾何端）：
 # §6.52 定了共用規則（開啟認知識、結算認判定、產出全群一本帳），但三處實體
 # 在 map.yaml 裡只有分區中心與定性描述，3D／驗證器載入時仍要人肉猜哪扇門是
-# 哪一扇、哪處開私人場次、哪處共享世界。本節把幾何與場次形狀寫成機器可讀
+# 哪一扇、哪處開場次、哪處共享世界。本節把幾何與場次形狀寫成機器可讀
 # 登錄；玩法規則仍以 §6.52 與 sealed_door_system 為準，本節不重複定義，
 # 共用副本系統 schema 定版後只對齊欄位名（dungeon_id／mode_flags 同 §6.52）。
 hidden_challenge_sites:
@@ -343,7 +343,9 @@ hidden_challenge_sites:
   - dungeon_id: "deep_pit"
     zone: "H"
     kind: "combat_scaling"
-    instancing: "per_party"          # 唯一每隊一份場次；開門快照、60 分鐘上限（深坑任務檔）
+    instancing: "shared_world_single_session"  # 全層同時只開一場、不是每隊一份私人副本；一場一隊、等候看門面分鐘數、開門快照、60 分鐘上限（深坑任務檔，V0.4.0.2 統一）
+    concurrent_sessions: 1           # 各隊不能同時各開一場；第二隊等本場結算（上限 60 分鐘）
+    gating: "開場申報須 flag_f051_lesson_progress = 5 且封印階段已開放（深坑任務檔前置）"
     center: { x: -650.0, y: -950.0 }   # 與 E 同 (x, y)、不同 z：封印在裝甲巢正下方
     floor_z: -220.0
     top_z: -160.0
@@ -364,6 +366,7 @@ hidden_challenge_sites:
       angle_deg: 160                 # 12 扇封死門以 10 度起、每 30 度一扇；160 度即 G 門
       pos: { x: -1245.0, y: 453.0, floor_z: -60.0 }   # 環道中線半徑 1325 m 上，與 G 中心距約 6 m
       identification: "三道爪痕＋蜂蜜色鏽跡＋15 m 內干擾嗡鳴（sealed_door_system.calibration_door）"
+    gating: "門不查 lesson_progress：知道五板順序（含向情報商買）即可開（sealed_door_system.calibration_door.opening）；校準台判讀須 flag_f051_signal_partial——買得到門、買不到讀數（interfaces.md §6.52 二，V0.4.0.2 統一）"
     spawn: false
     loot: "none"                     # 報酬是校準台讀數與 lore；給產出就會有人農校準室
     crystal: "延遲 3 秒、失敗率 0（crystal_rules.zone_g_interference）"
@@ -376,6 +379,7 @@ hidden_challenge_sites:
       size_m: { width: 3.0, depth: 2.0 }
       opening: "單板按壓 3 秒、30 秒自動關、室內拉桿可再開（sealed_door_system.niches）"
       sound_factor_behind_door: 0.25   # 聲音掩體不是安全圈；safe_zone 維持 false
+      gating: "無門檻：不查任何旗標或知識，單板按壓即開（掩體不設考試）"
       spawn: false
       loot: "none"
     # 座標由環道幾何生成：中線半徑 1325 m（ring_corridor_loop.mid_radius_m）、
@@ -394,7 +398,7 @@ hidden_challenge_sites:
       - { id: "niche-340", angle_deg: 340, pos: { x: 1245.0, y: -453.0, floor_z: -60.0 } }
   discovery_and_reveal:
     geometry: "照 map_reveal：150 m 內揭露形狀、永久保留；地圖只給幾何、不給身分"
-    identity: "G 門身分靠本人判讀（三道爪痕＋嗡鳴）或座標情報販售（上限 200 col，interfaces.md §6.25）；買座標得圖釘、不揭霧、不給開啟判讀進度"
+    identity: "G 門身分靠本人判讀（三道爪痕＋嗡鳴）或座標情報販售（上限 200 col，interfaces.md §6.25）；買座標得圖釘、不揭霧。開門五板順序亦可販售、知道即可開，校準台判讀不可賣（須第四課本人旗標）"
     never_shown: ["patrol_position", "formation_composition", "signal_code", "calibration_door_identity"]
     note: "隱藏的是位置與判讀，不是規則（§6.52）；登錄表公開幾何不公開身分，情報經濟不被地圖 UI 吃掉"
   validation_invariants:
@@ -402,4 +406,5 @@ hidden_challenge_sites:
     - "每扇門座標距原點 1325 m（±1 m 取整），floor_z 恆 -60.0（D／G 同一 z 帶）"
     - "H 中心 (x, y) 與 E 相同、z 帶 [-220, -160] 與 E [-140, -60] 不重疊"
     - "三處 safe_zone 恆 false；G 與凹室 spawn 恆 false、loot 恆 none"
-    - "instancing 只有 deep_pit 為 per_party，其餘 shared_world；儀式是 mode_flags 不是新 dungeon_id"
+    - "instancing 三處皆 shared_world 形狀；只有 deep_pit 開場次且 concurrent_sessions 恆 1（全層同時一場、非每隊一份私人副本），儀式是 mode_flags 不是新 dungeon_id"
+    - "gating 分工恆定：deep_pit 查 lesson_progress = 5 與封印階段；calibration 門不查 lesson_progress（順序可買）、校準台查 flag_f051_signal_partial；niche 無門檻"
