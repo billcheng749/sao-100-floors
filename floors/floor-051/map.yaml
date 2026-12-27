@@ -1,10 +1,10 @@
-# 第 51 層空間拓撲與座標規格（Floor 51 Spatial Map Spec，V0.4.0.3）
+# 第 51 層空間拓撲與座標規格（Floor 51 Spatial Map Spec，V0.4.0.5）
 # 座標系：原點 = A 區門前廣場轉移門平台中心，x 向東、y 向北、z 向上（單位：公尺）
 # 高度使用 floor_z（可行走地面高度）與 top_z（結構頂部高度）；schema 對齊第 34／80 層 map.yaml
 # 本層是垂直樓層：平面座標只回答「在哪個坑」，z 才回答「在哪一層鷹架」。八大分區定義見 zones.md，
 # 怪物密度見 monsters.md §3，聲音傳播見 audio.md；本檔只定幾何、鄰接與通行規則，不重複玩法文案。
 floor: 51
-map_version: "V0.4.0.3"
+map_version: "V0.4.0.5"
 name_zh: "第 51 層：鐵幕鷹架"
 name_en: "Floor 51: The Iron Scaffold"
 strata_act: 6
@@ -396,6 +396,19 @@ hidden_challenge_sites:
       - { id: "niche-280", angle_deg: 280, pos: { x: 230.0, y: -1305.0, floor_z: -60.0 } }
       - { id: "niche-310", angle_deg: 310, pos: { x: 852.0, y: -1015.0, floor_z: -60.0 } }
       - { id: "niche-340", angle_deg: 340, pos: { x: 1245.0, y: -453.0, floor_z: -60.0 } }
+  occupancy:  # V0.4.0.5，interfaces.md §6.55：佔用是物理不是產權，無預約／號碼牌／優先權／佔用費
+    deep_pit:
+      claim: "隊長本人於封印門面 15 m 內完成申報（模式＋順／逆記憶＋名冊快照一次送出）；同時申報以完整申報先後原子判定，落敗只顯示進行分鐘數、不留排隊序"
+      idle_release: "連續 15 分鐘無判定事件且無已警戒編制，門內提示鈴；再 5 分鐘仍無判定以撤退結算釋放（已落帳照常、逾時擊退不計）"
+      all_offline_release_s: 120  # 全名冊離線連續 120 秒撤退結算釋放（§6.34 同尺）；個別離線保留座位、時鐘照走
+    calibration:
+      plate_operator: "首板操作者獨占 60 秒窗口序列；他人按壓不計序、不發聲、不計錯；離開 2 m 弧線／逾時歸零即釋放；全序錯誤與卡死全域計不因換人重置"
+      bench_operator: "校準台一次一人、引導 10 秒、讀數只給操作者名冊；受擊或離台中斷釋放、無冷卻、他人操作不覆寫不排隊"
+      interior_lock: false  # 室內不鎖門，90 秒窗口任何人可進、進出不重置窗口
+    niche:
+      capacity_persons: 4  # 3x2 m 物理尺；第 5 人在內門關不上、聲音 x0.25 掩體因子不成立，不彈出任何人
+      exterior_open_while_occupied: "門關閉且有人時室外按板只響敲門聲、不開門；室內拉桿隨時可開，開門解除佔用；守門 30 秒不因敲門延長"
+      auto_release: "全員離線連續 120 秒，或連續 15 分鐘無室內操作（移動／拉桿／交易／進食皆計），佔用鎖解除；正常活動無時限、不收租"
   discovery_and_reveal:
     geometry: "照 map_reveal：150 m 內揭露形狀、永久保留；地圖只給幾何、不給身分"
     identity: "G 門身分靠本人判讀（三道爪痕＋嗡鳴）或座標情報販售（上限 200 col，interfaces.md §6.25）；買座標得圖釘、不揭霧。開門五板順序亦可販售、知道即可開，校準台判讀不可賣（須第四課本人旗標）"
@@ -407,4 +420,5 @@ hidden_challenge_sites:
     - "H 中心 (x, y) 與 E 相同、z 帶 [-220, -160] 與 E [-140, -60] 不重疊"
     - "三處 safe_zone 恆 false；G 與凹室 spawn 恆 false、loot 恆 none"
     - "instancing 三處皆 shared_world 形狀；只有 deep_pit 開場次且 concurrent_sessions 恆 1（全層同時一場、非每隊一份私人副本），儀式是 mode_flags 不是新 dungeon_id"
+    - "occupancy 恆定：deep_pit 申報限門面 15 m 內且不留排隊序、閒置 15+5 分鐘與全員離線 120 秒釋放；calibration 板／台一次一人且室內不鎖門；niche 容量 4 人、有人時室外不開門、離線 120 秒或 15 分鐘無操作解除佔用；三處皆無預約、優先權與佔用費"
     - "gating 分工恆定：deep_pit 查 lesson_progress = 5 與封印階段；calibration 門不查 lesson_progress（順序可買）、校準台查 flag_f051_signal_partial；niche 無門檻"
