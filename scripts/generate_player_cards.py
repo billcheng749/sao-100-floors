@@ -229,8 +229,9 @@ def tier_ornaments(tier: str, theme: dict) -> str:
 
 def generate_card(builder: dict) -> str:
     # Opt-in display_name differing from the handle (case-insensitive)
-    # replaces "@handle" on the single identity line (applied at the end,
-    # leaving the template untouched); otherwise the face is unchanged.
+    # renders two lines: display_name large, "@handle" small below as the
+    # identity anchor (applied at the end, leaving the template untouched);
+    # otherwise the single-line face is unchanged.
     display_name = str(builder.get("display_name") or "").strip()
     custom_name = display_name if display_name.lower() != str(builder["handle"]).lower() else ""
     tier = detect_tier(builder)
@@ -326,17 +327,20 @@ def generate_card(builder: dict) -> str:
 """
     if custom_name:
         name_esc = html.escape(custom_name)
-        name_size = fit_handle(custom_name)
+        name_size = fit_handle(custom_name, size=19)
+        sub_size = fit_handle(f"@{builder['handle']}", size=9.8)
         handle_line = (
             f'<text x="24" y="72" fill="#F6F2EA" font-family="Segoe UI, Arial, sans-serif" '
             f'font-size="{handle_size}" font-weight="700">@{handle}</text>'
         )
         name_line = (
-            f'<text x="24" y="72" fill="#F6F2EA" font-family="Segoe UI, Arial, {CJK_FONT}" '
-            f'font-size="{name_size}" font-weight="700">{name_esc}</text>'
+            f'<text x="24" y="63" fill="#F6F2EA" font-family="Segoe UI, Arial, {CJK_FONT}" '
+            f'font-size="{name_size}" font-weight="700">{name_esc}</text>\n'
+            f'  <text x="24" y="77" fill="#8E939E" font-family="Consolas, monospace" '
+            f'font-size="{sub_size}">@{handle}</text>'
         )
         svg = svg.replace(handle_line, name_line, 1).replace(
-            f'Player Card for {handle}">', f'Player Card for {name_esc}">', 1
+            f'Player Card for {handle}">', f'Player Card for {name_esc} (@{handle})">', 1
         )
     return svg
 
